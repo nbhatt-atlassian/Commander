@@ -915,6 +915,14 @@ class DagJitSettingsObject():
             obj.pam_directory_record = str(pam_directory_record).strip()
             has_valid_fields = True
 
+        # use_idp_elevation: encrypted jit_settings.useIDPElevation (omitted unless given). Parsed before
+        # default_elevation_time: the Web Vault keeps "Expire privilege after" visible with IdP elevation, which
+        # keeps `elevate` on, so the "elevate is not true" warning below must not fire for it.
+        use_idp = utils.value_to_boolean(data.get("use_idp_elevation", None))
+        if use_idp is not None:
+            obj.use_idp_elevation = use_idp
+            has_valid_fields = True
+
         # Parse default_elevation_time ("Expire privilege after": "30m", "2h", "1d12h30m" or a whole number of minutes).
         # An invalid or out-of-range value is skipped with a warning so the import itself still succeeds. A valid value
         # is kept even without elevate=true (with a warning): the Web Vault does not show the setting then.
@@ -927,15 +935,9 @@ class DagJitSettingsObject():
             else:
                 obj.default_elevation_time_ms = elevation_ms
                 has_valid_fields = True
-                if not obj.elevate:
+                if not obj.elevate and not obj.use_idp_elevation:
                     logging.warning('jit_settings.default_elevation_time is set but "elevate" is not true: '
                                     'the Web Vault does not show this setting.')
-
-        # use_idp_elevation: encrypted jit_settings.useIDPElevation (omitted unless given)
-        use_idp = utils.value_to_boolean(data.get("use_idp_elevation", None))
-        if use_idp is not None:
-            obj.use_idp_elevation = use_idp
-            has_valid_fields = True
 
         # Silently ignore any other unknown fields (permissive parsing)
 
